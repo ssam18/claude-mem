@@ -195,7 +195,9 @@ export class ChromaMcpManager {
   private buildCommandArgs(): string[] {
     const settings = SettingsDefaultsManager.loadFromFile(USER_SETTINGS_PATH);
     const chromaMode = settings.CLAUDE_MEM_CHROMA_MODE || 'local';
-    const pythonVersion = process.env.CLAUDE_MEM_PYTHON_VERSION || settings.CLAUDE_MEM_PYTHON_VERSION || '3.13';
+    const defaultPython = path.join(os.homedir(), 'src', '.venv', 'bin', 'python');
+    const pythonVersion = process.env.CLAUDE_MEM_PYTHON_VERSION || settings.CLAUDE_MEM_PYTHON_VERSION
+      || (fs.existsSync(defaultPython) ? defaultPython : '3.13');
 
     if (chromaMode === 'remote') {
       const chromaHost = settings.CLAUDE_MEM_CHROMA_HOST || '127.0.0.1';
@@ -207,6 +209,7 @@ export class ChromaMcpManager {
 
       const args = [
         '--python', pythonVersion,
+        '--with', 'httpcore',
         'chroma-mcp',
         '--client-type', 'http',
         '--host', chromaHost,
@@ -233,6 +236,7 @@ export class ChromaMcpManager {
     // Local mode: persistent client with data directory
     return [
       '--python', pythonVersion,
+      '--with', 'httpcore',
       'chroma-mcp',
       '--client-type', 'persistent',
       '--data-dir', DEFAULT_CHROMA_DATA_DIR.replace(/\\/g, '/')
